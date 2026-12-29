@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "每日請假管理",
+  "short_name": "請假管理",
+  "description": "個人使用的每日請假登記、查詢與統計工具",
+  "lang": "zh-TW",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f8",
+  "theme_color": "#243b5a",
+  "icons": [
+    {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
