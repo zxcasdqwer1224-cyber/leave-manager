@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#315b52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="請假管理">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>每日請假管理</title>
+<style>
+:root { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; color:#263a32; background:#f4f6f3; }
+* { box-sizing:border-box; }
+body { margin:0; padding-bottom:env(safe-area-inset-bottom); }
+header { background:#315b52; color:white; padding:18px 16px; }
+header h1 { margin:0 0 4px; font-size:21px; }
+header small { opacity:.85; }
+nav { display:flex; overflow-x:auto; background:white; position:sticky; top:0; z-index:5; border-bottom:1px solid #dce5df; }
+nav button { flex:1; min-width:65px; border:0; background:white; padding:13px 5px; color:#596b62; font-size:13px; }
+nav button.active { color:#24594b; font-weight:700; border-bottom:3px solid #4c8b73; }
+main { max-width:760px; margin:auto; padding:12px; }
+.panel,.record { background:white; border:1px solid #dfe7e1; border-radius:13px; padding:14px; margin-bottom:12px; }
+h2 { font-size:17px; margin:0 0 12px; }
+label { display:block; font-size:13px; color:#53675d; margin:10px 0 5px; }
+input,textarea { width:100%; padding:11px; border:1px solid #cbd8d0; border-radius:9px; background:white; color:#263a32; font:inherit; font-size:15px; }
+textarea { min-height:90px; resize:vertical; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+button.action { border:0; border-radius:9px; background:#315b52; color:white; padding:11px 14px; font-size:14px; font-weight:600; }
+button.secondary { background:#eaf1ec; color:#315b52; }
+button.danger { background:#fff0ee; color:#a33d35; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.record strong { display:block; margin-bottom:6px; }
+.record pre,pre.output { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.6; margin:5px 0; }
+.hint,.muted { font-size:12px; color:#718078; line-height:1.55; }
+.tag { display:inline-block; background:#edf4ef; border-radius:20px; padding:3px 8px; font-size:12px; }
+.fold { width:100%; border:0; border-radius:9px; background:#eaf1ec; color:#315b52; padding:12px; font-weight:700; text-align:left; }
+.hidden { display:none!important; }
+.stat { font-size:24px; font-weight:700; color:#315b52; }
+hr { border:0; border-top:1px solid #e5ebe6; margin:20px 0; }
+</style>
+</head>
+<body>
+<header><h1>每日請假管理</h1><small>本機保存・離線可用</small></header>
+<nav>
+<button class="active" data-tab="records">請假紀錄</button><button data-tab="add">新增紀錄</button><button data-tab="daily">每日查詢</button><button data-tab="monthly">月統計</button><button data-tab="backup">備份</button>
+</nav>
+<main>
+<section id="records" class="tab"><div class="panel"><h2>目前紀錄</h2><p class="hint">尚未結束的假單會直接顯示。已結束的紀錄會自動收合，仍可展開編輯或刪除。</p><div id="activeList"></div><button id="pastToggle" class="fold">已結束紀錄（0 筆）　展開</button><div id="pastList" class="hidden"></div></div></section>
+<section id="add" class="tab hidden"><div class="panel">
+<h2 id="formTitle">新增請假紀錄</h2>
+<label for="name">姓名</label><input id="name" placeholder="輸入姓名">
+<label for="kind">假別</label><input id="kind" placeholder="例如：事假、病假、輪休（點放）">
+<div class="grid"><div><label for="sd">開始日期</label><input id="sd" type="date"></div><div><label for="st">開始時間（HHmm）</label><input id="st" inputmode="numeric" maxlength="4" placeholder="0800"></div><div><label for="ed">結束日期</label><input id="ed" type="date"></div><div><label for="et">結束時間（HHmm，可填 2400）</label><input id="et" inputmode="numeric" maxlength="4" placeholder="1700"></div></div>
+<div class="actions"><button class="action" id="saveRecord">儲存紀錄</button><button class="action secondary" id="cancelEdit">取消編輯</button></div>
+<hr><h2>批次新增多人</h2><p class="hint">共用假別及起訖時間，每位姓名會建立一筆獨立紀錄。姓名可一行一位，也可以逗號或「、」分隔，混合使用亦可。</p>
+<label for="batchKind">假別</label><input id="batchKind" placeholder="例如：事假">
+<div class="grid"><div><label for="batchSd">開始日期</label><input id="batchSd" type="date"></div><div><label for="batchSt">開始時間（HHmm）</label><input id="batchSt" inputmode="numeric" maxlength="4" placeholder="0800"></div><div><label for="batchEd">結束日期</label><input id="batchEd" type="date"></div><div><label for="batchEt">結束時間（HHmm，可填 2400）</label><input id="batchEt" inputmode="numeric" maxlength="4" placeholder="1700"></div></div>
+<label for="batchNames">姓名</label><textarea id="batchNames" placeholder="王小明&#10;陳小華、林小美"></textarea><div class="actions"><button class="action" id="batchSave">批次新增</button></div>
+</div></section>
+<section id="daily" class="tab hidden"><div class="panel"><h2>每日請假查詢</h2><label for="queryDate">查詢日期</label><input id="queryDate" type="date"><div class="actions"><button class="action" id="runDaily">查詢</button><button class="action secondary" id="copyDaily">複製結果</button></div><pre id="dailyOutput" class="output"></pre></div></section>
+<section id="monthly" class="tab hidden"><div class="panel"><h2>月統計</h2><label for="queryMonth">月份</label><input id="queryMonth" type="month"><div class="actions"><button class="action" id="runMonthly">統計</button></div><div id="monthlyOutput"></div></div></section>
+<section id="backup" class="tab hidden"><div class="panel"><h2>資料備份與還原</h2><p class="hint">資料儲存在此裝置的瀏覽器本機空間。更換網址或裝置前，請先匯出備份。</p><div class="actions"><button class="action" id="exportBackup">匯出 JSON 備份</button><label class="action secondary" style="display:inline-block">匯入 JSON 備份<input id="importBackup" type="file" accept=".json,application/json" hidden></label></div></div></section>
+</main>
+<script>
+"use strict";
+const STORAGE_KEY="daily-leave-manager-v1";
+let records=loadRecords(),editingId=null,pastExpanded=false,lastDailyText="";
+function loadRecords(){try{const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(data)?data.map(normalizeRecord):[]}catch{return[]}}
+function saveRecords(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records));renderRecords()}
+function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function normalizeTime(value){return String(value??"").trim().replace(":","").padStart(4,"0")}
+function normalizeRecord(record){return{id:record.id||makeId(),name:String(record.name??"").trim(),kind:String(record.kind??"").trim(),sd:record.sd,st:normalizeTime(record.st),ed:record.ed,et:normalizeTime(record.et)}}
+function dateText(date){const parts=String(date).split("-");return Number(parts[1])+"/"+Number(parts[2])}
+function timeText(time){return normalizeTime(time)}
+function formatRecord(record){return dateText(record.sd)+" "+timeText(record.st)+"-"+dateText(record.ed)+" "+timeText(record.et)}
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))}
+function toMinutes(date,time,isEnd=false){const value=normalizeTime(time),midnight=new Date(date+"T00:00:00").getTime()/60000;if(value==="2400"&&isEnd)return midnight+1440;return midnight+Number(value.slice(0,2))*60+Number(value.slice(2,4))}
+function startMinutes(record){return toMinutes(record.sd,record.st,false)}
+function endMinutes(record){return toMinutes(record.ed,record.et,true)}
+function overlaps(a,b){return startMinutes(a)<endMinutes(b)&&startMinutes(b)<endMinutes(a)}
+function currentMinutes(){return Date.now()/60000}
+function createRecord(name,kind,sd,st,ed,et){
+name=String(name??"").trim();kind=String(kind??"").trim();st=normalizeTime(st);et=normalizeTime(et);
+if(!name||!kind||!sd||!ed)throw new Error("請填寫姓名、假別及起訖日期。");
+if(!/^([01]\\d|2[0-3])[0-5]\\d$/.test(st))throw new Error("開始時間格式錯誤，請輸入 HHmm，例如 0800。");
+if(!/^([01]\\d|2[0-3])[0-5]\\d$/.test(et)&&et!=="2400")throw new Error("結束時間格式錯誤，請輸入 HHmm 或 2400。");
+if(ed<sd)throw new Error("結束日期不可早於開始日期。");
+const record={id:makeId(),name,kind,sd,st,ed,et};
+if(endMinutes(record)<=startMinutes(record))throw new Error("結束時間必須晚於開始時間。");
+return record;
+}
+function findConflicts(newRecords,excludedId=null){const conflicts=[];for(const incoming of newRecords)for(const existing of records){if(existing.id===excludedId)continue;if(incoming.name===existing.name&&incoming.kind!==existing.kind&&overlaps(incoming,existing))conflicts.push(incoming.name+"："+incoming.kind+" 與 "+existing.kind)}return[...new Set(conflicts)]}
+function confirmConflicts(list){if(!list.length)return true;return confirm("發現同一人不同假別的時間重疊：\\n\\n"+list.join("\\n")+"\\n\\n仍要繼續儲存嗎？")}
+function switchTab(tabId){document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("hidden",s.id!==tabId));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tabId));if(tabId==="records")renderRecords()}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function renderRecordCard(r){return`<div class="record"><strong>${escapeHTML(r.name)} <span class="tag">${escapeHTML(r.kind)}</span></strong><pre>${escapeHTML(formatRecord(r))}</pre><div class="actions"><button class="action secondary" data-action="edit" data-id="${escapeHTML(r.id)}">編輯</button><button class="action danger" data-action="delete" data-id="${escapeHTML(r.id)}">刪除</button></div></div>`}
+function renderRecords(){const active=records.filter(r=>endMinutes(r)>currentMinutes()).sort((a,b)=>startMinutes(a)-startMinutes(b));const past=records.filter(r=>endMinutes(r)<=currentMinutes()).sort((a,b)=>startMinutes(b)-startMinutes(a));document.getElementById("activeList").innerHTML=active.map(renderRecordCard).join("")||'<p class="muted">目前沒有尚未結束的紀錄。</p>';document.getElementById("pastToggle").textContent=`已結束紀錄（${past.length} 筆）　${pastExpanded?"收合":"展開"}`;document.getElementById("pastList").classList.toggle("hidden",!pastExpanded);document.getElementById("pastList").innerHTML=past.map(renderRecordCard).join("")||'<p class="muted">目前沒有已結束的紀錄。</p>'}
+document.getElementById("pastToggle").addEventListener("click",()=>{pastExpanded=!pastExpanded;renderRecords()});
+document.getElementById("activeList").addEventListener("click",handleRecordAction);document.getElementById("pastList").addEventListener("click",handleRecordAction);
+function handleRecordAction(e){const b=e.target.closest("button[data-action]");if(!b)return;if(b.dataset.action==="edit")editRecord(b.dataset.id);if(b.dataset.action==="delete")deleteRecord(b.dataset.id)}
+function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;editingId=id;document.getElementById("name").value=r.name;document.getElementById("kind").value=r.kind;document.getElementById("sd").value=r.sd;document.getElementById("st").value=timeText(r.st);document.getElementById("ed").value=r.ed;document.getElementById("et").value=timeText(r.et);document.getElementById("formTitle").textContent="編輯請假紀錄";switchTab("add")}
+function deleteRecord(id){if(!confirm("確定要刪除這筆請假紀錄嗎？"))return;records=records.filter(r=>r.id!==id);saveRecords()}
+function clearForm(){editingId=null;["name","kind","sd","st","ed","et"].forEach(id=>document.getElementById(id).value="");document.getElementById("formTitle").textContent="新增請假紀錄"}
+document.getElementById("cancelEdit").addEventListener("click",clearForm);
+document.getElementById("saveRecord").addEventListener("click",()=>{try{const r=createRecord(document.getElementById("name").value,document.getElementById("kind").value,document.getElementById("sd").value,document.getElementById("st").value,document.getElementById("ed").value,document.getElementById("et").value);if(!confirmConflicts(findConflicts([r],editingId)))return;if(editingId){r.id=editingId;records=records.filter(x=>x.id!==editingId)}records.push(r);saveRecords();clearForm();switchTab("records")}catch(e){alert(e.message)}});
+document.getElementById("batchSave").addEventListener("click",()=>{try{const names=[...new Set(document.getElementById("batchNames").value.split(/[\\n,，、;；]+/).map(x=>x.trim()).filter(Boolean))];if(!names.length)throw new Error("請至少輸入一位姓名。");const k=document.getElementById("batchKind").value,sd=document.getElementById("batchSd").value,st=document.getElementById("batchSt").value,ed=document.getElementById("batchEd").value,et=document.getElementById("batchEt").value;const added=names.map(n=>createRecord(n,k,sd,st,ed,et));if(!confirmConflicts(findConflicts(added)))return;records.push(...added);saveRecords();document.getElementById("batchNames").value="";alert(`已成功新增 ${added.length} 筆紀錄。`);switchTab("records")}catch(e){alert(e.message)}});
+function buildDailyGroups(dayRecords){const sorted=[...dayRecords].sort((a,b)=>startMinutes(a)-startMinutes(b)),base=[];for(const r of sorted){let g=base.find(x=>x.kind===r.kind&&x.sd===r.sd&&x.st===r.st&&x.ed===r.ed&&x.et===r.et);if(g){if(!g.names.includes(r.name))g.names.push(r.name)}else base.push({kind:r.kind,names:[r.name],person:r.name,lines:[formatRecord(r)],start:startMinutes(r),end:endMinutes(r)})}const used=new Set(),result=[];for(let i=0;i<base.length;i++){if(used.has(i))continue;const first=base[i],chain=[first];let last=first;if(first.names.length===1){for(let j=i+1;j<base.length;j++){const n=base[j];if(used.has(j)||n.names.length!==1||n.person!==first.person||n.kind!==first.kind)continue;if(n.start===last.end){chain.push(n);last=n;used.add(j)}}}result.push({kind:first.kind,names:first.names,lines:chain.flatMap(x=>x.lines),start:first.start})}return result.sort((a,b)=>a.start-b.start)}
+document.getElementById("runDaily").addEventListener("click",runDailyQuery);
+function runDailyQuery(){const date=document.getElementById("queryDate").value;if(!date){alert("請先選擇查詢日期。");return}const matched=records.filter(r=>r.sd<=date&&r.ed>=date),groups=buildDailyGroups(matched);lastDailyText=groups.map(g=>`■事由：${g.kind}\\n時間：\\n${g.lines.join("\\n")}\\n${g.names.join("、")}`).join("\\n\\n")||"當日沒有請假紀錄。";document.getElementById("dailyOutput").textContent=lastDailyText}
+document.getElementById("copyDaily").addEventListener("click",async()=>{if(!lastDailyText)runDailyQuery();try{await navigator.clipboard.writeText(lastDailyText);alert("已複製查詢結果。")}catch{alert("無法自動複製，請長按查詢結果並手動複製。")}});
+document.getElementById("runMonthly").addEventListener("click",()=>{const month=document.getElementById("queryMonth").value;if(!month){alert("請先選擇月份。");return}const matched=records.filter(r=>r.sd.slice(0,7)<=month&&r.ed.slice(0,7)>=month),names=[...new Set(matched.map(r=>r.name))].sort();let html=`<div class="stat">${matched.length}</div><div class="muted">${names.length} 位人員的紀錄</div>`;for(const name of names){const list=matched.filter(r=>r.name===name).sort((a,b)=>startMinutes(a)-startMinutes(b));html+=`<div class="record"><strong>${escapeHTML(name)}</strong>${list.map(r=>`<pre>${escapeHTML(r.kind)}｜${escapeHTML(formatRecord(r))}</pre>`).join("")}</div>`}document.getElementById("monthlyOutput").innerHTML=html});
+document.getElementById("exportBackup").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="請假紀錄備份_"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+document.getElementById("importBackup").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const imported=JSON.parse(await f.text());if(!Array.isArray(imported))throw new Error("備份檔格式不正確。");const normalized=imported.map(normalizeRecord);if(!confirm("匯入備份會取代目前全部紀錄。\\n建議先匯出目前資料。\\n\\n確定要繼續嗎？"))return;records=normalized;saveRecords();alert("匯入完成。")}catch(err){alert("匯入失敗："+err.message)}e.target.value=""});
+function localDateString(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+const today=localDateString(new Date());document.getElementById("queryDate").value=today;document.getElementById("queryMonth").value=today.slice(0,7);renderRecords();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.log("Service Worker 註冊失敗：",e)));
+</script>
+</body>
+</html>
